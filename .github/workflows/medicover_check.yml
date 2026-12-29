@@ -55,7 +55,7 @@ jobs:
           GIST_ID: ${{ secrets.GIST_ID }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           ADMIN_PHONE: ${{ secrets.ADMIN_PHONE }}
-          MEMBERS_CONFIG_YAML: ${{ secrets.MEMBERS_CONFIG_YAML }}
+          MEMBERS_CONFIG_YAML: ${{ vars.MEMBERS_CONFIG_YAML }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             mode="$INPUT_MODE"
