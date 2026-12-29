@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"shared-sub-tracker/internal/config"
 	"shared-sub-tracker/internal/matcher"
 )
 
@@ -22,21 +23,25 @@ type Reminder struct {
 	Message string `json:"message"`
 }
 
-func BuildMemberReminders(unpaid []matcher.MemberStatus) []Reminder {
+func BuildMemberReminders(month string, unpaid []matcher.MemberStatus, messages config.Messages) []Reminder {
 	reminders := make([]Reminder, 0, len(unpaid))
 	for _, status := range unpaid {
-		greetingName := firstWord(status.Member.Name)
-		amountStr := formatAmount(status.Member.ExpectedAmount)
+		replacer := strings.NewReplacer(
+			"{name}", status.Member.Name,
+			"{first_name}", firstWord(status.Member.Name),
+			"{amount}", formatAmount(status.Member.ExpectedAmount),
+			"{month}", month,
+		)
 		reminders = append(reminders, Reminder{
 			Name:    status.Member.Name,
 			Phone:   status.Member.Phone,
-			Message: fmt.Sprintf("Hej %s, przypominam o %s zł za Medicover Sport.", greetingName, amountStr),
+			Message: replacer.Replace(messages.Remind),
 		})
 	}
 	return reminders
 }
 
-func BuildAdminAlert(adminPhone string, month string, unpaid []matcher.MemberStatus) []Reminder {
+func BuildAdminAlert(adminPhone string, month string, unpaid []matcher.MemberStatus, messages config.Messages) []Reminder {
 	if len(unpaid) == 0 {
 		return make([]Reminder, 0)
 	}
@@ -44,21 +49,29 @@ func BuildAdminAlert(adminPhone string, month string, unpaid []matcher.MemberSta
 	for _, status := range unpaid {
 		items = append(items, fmt.Sprintf("%s (%s zł)", status.Member.Name, formatAmount(status.Member.ExpectedAmount)))
 	}
+	replacer := strings.NewReplacer(
+		"{month}", month,
+		"{unpaid_list}", strings.Join(items, ", "),
+		"{count}", strconv.Itoa(len(unpaid)),
+	)
 	return []Reminder{
 		{
 			Name:    "Admin",
 			Phone:   adminPhone,
-			Message: fmt.Sprintf("Medicover Sport (%s) - unpaid members to remove: %s.", month, strings.Join(items, ", ")),
+			Message: replacer.Replace(messages.AdminAlert),
 		},
 	}
 }
 
-func BuildConsentExpiredAlert(adminPhone string, statusCode int) []Reminder {
+func BuildConsentExpiredAlert(adminPhone string, statusCode int, messages config.Messages) []Reminder {
+	replacer := strings.NewReplacer(
+		"{status_code}", strconv.Itoa(statusCode),
+	)
 	return []Reminder{
 		{
 			Name:    "Admin",
 			Phone:   adminPhone,
-			Message: fmt.Sprintf("URGENT: Enable Banking API returned HTTP %d. The 90-day PSD2 Revolut consent has expired and must be renewed immediately.", statusCode),
+			Message: replacer.Replace(messages.ConsentExpired),
 		},
 	}
 }

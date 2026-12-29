@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 config.yaml
+messages.yaml
 *.pem
 /shared-sub-tracker
 /medicover-tracker

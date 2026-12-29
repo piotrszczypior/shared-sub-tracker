@@ -27,16 +27,18 @@ const (
 )
 
 type Options struct {
-	Mode           string
-	DryRun         bool
-	Disabled       bool
-	Month          string
-	ConfigPath     string
-	ExplicitConfig bool
-	RedirectURL    string
-	ASPSP          string
-	Country        string
-	AuthCode       string
+	Mode             string
+	DryRun           bool
+	Disabled         bool
+	Month            string
+	ConfigPath       string
+	ExplicitConfig   bool
+	MessagesPath     string
+	ExplicitMessages bool
+	RedirectURL      string
+	ASPSP            string
+	Country          string
+	AuthCode         string
 }
 
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer, now func() time.Time, httpClient *http.Client) int {
@@ -73,8 +75,14 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, now func(
 	}
 
 	var cfg *config.Config
+	var messages config.Messages
 	if opts.Mode != ModeDump {
 		cfg, err = config.Load(opts.ConfigPath, opts.ExplicitConfig, settings.MembersConfigYAML)
+		if err != nil {
+			fmt.Fprintf(stderr, "error: %v\n", err)
+			return 1
+		}
+		messages, err = config.LoadMessages(opts.MessagesPath, opts.ExplicitMessages, settings.MessagesConfigYAML)
 		if err != nil {
 			fmt.Fprintf(stderr, "error: %v\n", err)
 			return 1
@@ -112,7 +120,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, now func(
 	booked, err := bankClient.FetchBookedTransactions(ctx, settings.AccountUID, startDate, endDate)
 	if err != nil {
 		if consentErr, ok := bank.IsConsentExpired(err); ok {
-			return handleConsentExpired(ctx, opts, settings, consentErr, stdout, stderr, httpClient)
+			return handleConsentExpired(ctx, opts, settings, messages, consentErr, stdout, stderr, httpClient)
 		}
 		fmt.Fprintf(stderr, "error: fetch bank transactions: %v\n", err)
 		return 1
@@ -125,11 +133,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, now func(
 		return runDump(incoming, monthLabel, stdout, stderr)
 	case ModeRemind:
 		report := matcher.Evaluate(cfg.Members, incoming, monthLabel)
-		reminders := notifier.BuildMemberReminders(report.Unpaid)
+		reminders := notifier.BuildMemberReminders(report.Month, report.Unpaid, messages)
 		return deliverReminders(ctx, opts, settings, report, reminders, stdout, stderr, httpClient)
 	case ModeAlertAdmin:
 		report := matcher.Evaluate(cfg.Members, incoming, monthLabel)
-		reminders := notifier.BuildAdminAlert(settings.AdminPhone, report.Month, report.Unpaid)
+		reminders := notifier.BuildAdminAlert(settings.AdminPhone, report.Month, report.Unpaid, messages)
 		return deliverReminders(ctx, opts, settings, report, reminders, stdout, stderr, httpClient)
 	default:
 		fmt.Fprintf(stderr, "error: unsupported mode %q\n", opts.Mode)
@@ -147,6 +155,7 @@ func parseFlags(args []string, stderr io.Writer) (Options, error) {
 	fs.BoolVar(&opts.Disabled, "disabled", false, "Disable execution and exit without calling external APIs")
 	fs.StringVar(&opts.Month, "month", "", "Target month override in YYYY-MM format")
 	fs.StringVar(&opts.ConfigPath, "config", "config.yaml", "Path to members configuration YAML file")
+	fs.StringVar(&opts.MessagesPath, "messages", "messages.yaml", "Path to message templates YAML file")
 	fs.StringVar(&opts.RedirectURL, "redirect-url", "", "Redirect URL configured in Enable Banking (for --mode auth)")
 	fs.StringVar(&opts.ASPSP, "aspsp", "Revolut", "Bank ASPSP name (for --mode auth)")
 	fs.StringVar(&opts.Country, "country", "PL", "Bank ASPSP country code (for --mode auth)")
@@ -157,8 +166,11 @@ func parseFlags(args []string, stderr io.Writer) (Options, error) {
 	}
 
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "config" {
+		switch f.Name {
+		case "config":
 			opts.ExplicitConfig = true
+		case "messages":
+			opts.ExplicitMessages = true
 		}
 	})
 
@@ -264,6 +276,7 @@ func handleConsentExpired(
 	ctx context.Context,
 	opts Options,
 	settings config.Settings,
+	messages config.Messages,
 	consentErr *bank.ConsentExpiredError,
 	stdout, stderr io.Writer,
 	httpClient *http.Client,
@@ -274,8 +287,12 @@ func handleConsentExpired(
 		fmt.Fprintf(stderr, "error: ADMIN_PHONE not configured; cannot prepare consent expiration alert\n")
 		return 1
 	}
+	if messages.ConsentExpired == "" {
+		fmt.Fprintf(stderr, "error: consent_expired message template not configured; cannot prepare consent expiration alert\n")
+		return 1
+	}
 
-	alert := notifier.BuildConsentExpiredAlert(settings.AdminPhone, consentErr.StatusCode)
+	alert := notifier.BuildConsentExpiredAlert(settings.AdminPhone, consentErr.StatusCode, messages)
 	if opts.DryRun {
 		if err := writeRemindersJSON(stdout, alert); err != nil {
 			fmt.Fprintf(stderr, "error: %v\n", err)

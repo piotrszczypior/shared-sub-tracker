@@ -28,6 +28,7 @@ type Settings struct {
 	GitHubAPIBaseURL            string
 	AdminPhone                  string
 	MembersConfigYAML           string
+	MessagesConfigYAML          string
 }
 
 func LoadDotEnv(path string) error {
@@ -88,6 +89,7 @@ func LoadSettings() Settings {
 		GitHubAPIBaseURL:            envOrDefault("GITHUB_API_BASE_URL", DefaultGitHubAPIBaseURL),
 		AdminPhone:                  strings.TrimSpace(os.Getenv("ADMIN_PHONE")),
 		MembersConfigYAML:           os.Getenv("MEMBERS_CONFIG_YAML"),
+		MessagesConfigYAML:          os.Getenv("MESSAGES_CONFIG_YAML"),
 	}
 }
 

@@ -2,8 +2,8 @@ name: Medicover Sport Payment Check
 
 on:
   schedule:
-    - cron: "0 8 11,13 * *"
-    - cron: "0 8 15 * *"
+    - cron: "0 10 11,13,15 * *"
+    - cron: "0 10 17 * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -14,11 +14,6 @@ on:
         options:
           - remind
           - alert-admin
-      dry_run:
-        description: "Print JSON payload without updating the Gist (avoid on public repos)"
-        required: false
-        default: false
-        type: boolean
       month:
         description: "Optional YYYY-MM target month override"
         required: false
@@ -56,10 +51,12 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           ADMIN_PHONE: ${{ vars.ADMIN_PHONE }}
           MEMBERS_CONFIG_YAML: ${{ vars.MEMBERS_CONFIG_YAML }}
+          MESSAGES_CONFIG_YAML: ${{ vars.MESSAGES_CONFIG_YAML }}
+
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             mode="$INPUT_MODE"
-          elif [ "$EVENT_SCHEDULE" = "0 8 15 * *" ]; then
+          elif [ "$EVENT_SCHEDULE" = "0 8 17 * *" ]; then
             mode="alert-admin"
           else
             mode="remind"
