@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"medicover-tracker/internal/bank"
-	"medicover-tracker/internal/config"
+	"shared-sub-tracker/internal/bank"
+	"shared-sub-tracker/internal/config"
 )
 
 type MemberStatus struct {

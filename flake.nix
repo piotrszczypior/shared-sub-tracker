@@ -26,11 +26,11 @@
 
       packages = forAllSystems (pkgs: {
         default = pkgs.buildGoModule {
-          pname = "medicover-tracker";
+          pname = "shared-sub-tracker";
           version = "0.1.0";
           src = self;
           vendorHash = "sha256-g+yaVIx4jxpAQ/+WrGKxhVeliYx7nLQe/zsGpxV4Fn4=";
-          subPackages = [ "cmd/medicover-tracker" ];
+          subPackages = [ "cmd/shared-sub-tracker" ];
         };
       });
     };

@@ -1,4 +1,4 @@
-module medicover-tracker
+module shared-sub-tracker
 
 go 1.23
 

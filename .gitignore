@@ -3,6 +3,6 @@
 !.env.example
 config.yaml
 *.pem
-medicover-tracker
+/shared-sub-tracker
+/medicover-tracker
 /bin/
-.pem

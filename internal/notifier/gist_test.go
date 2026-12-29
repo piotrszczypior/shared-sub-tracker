@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"medicover-tracker/internal/config"
-	"medicover-tracker/internal/matcher"
+	"shared-sub-tracker/internal/config"
+	"shared-sub-tracker/internal/matcher"
 )
 
 func TestBuildPayloads(t *testing.T) {

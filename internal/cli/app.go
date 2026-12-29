@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"medicover-tracker/internal/bank"
-	"medicover-tracker/internal/config"
-	"medicover-tracker/internal/matcher"
-	"medicover-tracker/internal/notifier"
+	"shared-sub-tracker/internal/bank"
+	"shared-sub-tracker/internal/config"
+	"shared-sub-tracker/internal/matcher"
+	"shared-sub-tracker/internal/notifier"
 )
 
 const (
@@ -138,7 +138,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, now func(
 }
 
 func parseFlags(args []string, stderr io.Writer) (Options, error) {
-	fs := flag.NewFlagSet("medicover-tracker", flag.ContinueOnError)
+	fs := flag.NewFlagSet("shared-sub-tracker", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
 	var opts Options

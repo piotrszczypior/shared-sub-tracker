@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"medicover-tracker/internal/bank"
-	"medicover-tracker/internal/config"
+	"shared-sub-tracker/internal/bank"
+	"shared-sub-tracker/internal/config"
 )
 
 func TestDateRange(t *testing.T) {

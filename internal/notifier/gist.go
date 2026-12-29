@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"medicover-tracker/internal/matcher"
+	"shared-sub-tracker/internal/matcher"
 )
 
 type Reminder struct {
