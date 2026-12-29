@@ -2,8 +2,8 @@ name: Medicover Sport Payment Check
 
 on:
   schedule:
-    - cron: "0 10 11,13,15 * *"
-    - cron: "0 10 17 * *"
+    - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -56,7 +56,7 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             mode="$INPUT_MODE"
-          elif [ "$EVENT_SCHEDULE" = "0 8 17 * *" ]; then
+          elif [ "$EVENT_SCHEDULE" = "*/10 * * * *" ]; then
             mode="alert-admin"
           else
             mode="remind"
