@@ -1,0 +1,76 @@
+name: Medicover Sport Payment Check
+
+on:
+  schedule:
+    - cron: "0 8 11,13 * *"
+    - cron: "0 8 15 * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Execution mode"
+        required: true
+        default: "remind"
+        type: choice
+        options:
+          - remind
+          - alert-admin
+      dry_run:
+        description: "Print JSON payload without updating the Gist (avoid on public repos)"
+        required: false
+        default: false
+        type: boolean
+      month:
+        description: "Optional YYYY-MM target month override"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-payments:
+    if: ${{ vars.TRACKER_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run payment tracker
+        env:
+          TRACKER_ENABLED: ${{ vars.TRACKER_ENABLED }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_MONTH: ${{ inputs.month }}
+          ENABLE_BANKING_APP_ID: ${{ secrets.ENABLE_BANKING_APP_ID }}
+          ENABLE_BANKING_PRIVATE_KEY: ${{ secrets.ENABLE_BANKING_PRIVATE_KEY }}
+          ACCOUNT_UID: ${{ secrets.ACCOUNT_UID }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          ADMIN_PHONE: ${{ secrets.ADMIN_PHONE }}
+          MEMBERS_CONFIG_YAML: ${{ secrets.MEMBERS_CONFIG_YAML }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            mode="$INPUT_MODE"
+          elif [ "$EVENT_SCHEDULE" = "0 8 15 * *" ]; then
+            mode="alert-admin"
+          else
+            mode="remind"
+          fi
+
+          args=(--mode "$mode")
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ -n "$INPUT_MONTH" ]; then
+            args+=(--month "$INPUT_MONTH")
+          fi
+
+          go run ./cmd/medicover-tracker "${args[@]}"

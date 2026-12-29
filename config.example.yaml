@@ -1,0 +1,15 @@
+members:
+  - name: Jan Kowalski
+    expected_amount: 125.0
+    aliases:
+      - Jan Kowalski
+      - "@jankowalski"
+      - medicover jan
+    phone: "+48500111222"
+
+  - name: Anna Nowak
+    aliases:
+      - Anna Nowak
+      - "@annanowak"
+      - Piotr Nowak
+    phone: "+48600333444"
